@@ -1,0 +1,26 @@
+- name: Deploy Docker Swarm stack
+  hosts: ticket_nodes[0]
+  become: true
+  vars:
+    app_dir: /opt/sre-ticket-booking
+  tasks:
+    - name: Initialize Docker Swarm
+      ansible.builtin.command: docker swarm init
+      register: swarm_init
+      failed_when:
+        - swarm_init.rc != 0
+        - "'This node is already part of a swarm' not in swarm_init.stderr"
+      changed_when: "'Swarm initialized' in swarm_init.stdout"
+
+    - name: Build local images before stack deploy
+      ansible.builtin.command:
+        cmd: docker compose build
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Deploy application stack
+      ansible.builtin.command:
+        cmd: docker stack deploy -c docker-stack.yml ticket
+        chdir: "{{ app_dir }}"
+      changed_when: true
+

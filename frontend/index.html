@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SRE Ticket Booking</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="topbar">
+        <div>
+          <h1>SRE Ticket Booking</h1>
+          <p>FastAPI microservices demo with Docker, Kubernetes, Prometheus, and Grafana.</p>
+        </div>
+        <button id="refresh-status" type="button">Refresh Status</button>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Events</h2>
+            <button id="load-events" type="button">Load</button>
+          </div>
+          <div id="events" class="list"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Book Ticket</h2>
+          <form id="booking-form">
+            <label>
+              Event ID
+              <input id="event-id" name="event_id" value="evt-101" required />
+            </label>
+            <label>
+              Quantity
+              <input id="quantity" name="quantity" type="number" min="1" value="1" required />
+            </label>
+            <button type="submit">Create Booking</button>
+          </form>
+          <pre id="booking-result"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Service Status</h2>
+          </div>
+          <div id="status" class="status-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Recent Bookings</h2>
+            <button id="load-bookings" type="button">Reload</button>
+          </div>
+          <div id="bookings" class="list"></div>
+        </div>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
+

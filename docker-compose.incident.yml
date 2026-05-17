@@ -1,0 +1,5 @@
+services:
+  booking-service:
+    environment:
+      POSTGRES_HOST: wrong-postgres
+

@@ -1,0 +1,81 @@
+- name: Configure and deploy SRE Ticket Booking platform
+  hosts: ticket_nodes
+  become: true
+  vars:
+    app_dir: /opt/sre-ticket-booking
+  tasks:
+    - name: Install operating system dependencies
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - git
+          - python3-pip
+        state: present
+        update_cache: true
+
+    - name: Create APT keyring directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Install Docker GPG key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker repository
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu jammy stable"
+        state: present
+
+    - name: Install Docker packages
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker is running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy project files to node
+      ansible.builtin.copy:
+        src: ../
+        dest: "{{ app_dir }}/"
+        mode: preserve
+
+    - name: Build and start Docker Compose stack
+      ansible.builtin.command:
+        cmd: docker compose up -d --build
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Wait for frontend
+      ansible.builtin.uri:
+        url: http://localhost:8080
+        status_code: 200
+      register: frontend_check
+      retries: 12
+      delay: 5
+      until: frontend_check.status == 200
+
+    - name: Check API Gateway readiness
+      ansible.builtin.uri:
+        url: http://localhost:8081/ready
+        status_code: 200

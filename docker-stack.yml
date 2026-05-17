@@ -1,0 +1,153 @@
+services:
+  frontend:
+    image: sre-ticket/frontend:latest
+    ports:
+      - "8080:80"
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  api-gateway:
+    image: sre-ticket/api-gateway:latest
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8000
+      USER_SERVICE_URL: http://user-service:8000
+      EVENT_SERVICE_URL: http://event-service:8000
+      BOOKING_SERVICE_URL: http://booking-service:8000
+      PAYMENT_SERVICE_URL: http://payment-service:8000
+      NOTIFICATION_SERVICE_URL: http://notification-service:8000
+    ports:
+      - "8081:8080"
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  auth-service:
+    image: sre-ticket/auth-service:latest
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  user-service:
+    image: sre-ticket/user-service:latest
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  event-service:
+    image: sre-ticket/event-service:latest
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  booking-service:
+    image: sre-ticket/booking-service:latest
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: tickets
+      POSTGRES_USER: tickets
+      POSTGRES_PASSWORD: tickets
+      EVENT_SERVICE_URL: http://event-service:8000
+      PAYMENT_SERVICE_URL: http://payment-service:8000
+      NOTIFICATION_SERVICE_URL: http://notification-service:8000
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  payment-service:
+    image: sre-ticket/payment-service:latest
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  notification-service:
+    image: sre-ticket/notification-service:latest
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tickets
+      POSTGRES_USER: tickets
+      POSTGRES_PASSWORD: tickets
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 1
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    configs:
+      - source: prometheus_config
+        target: /etc/prometheus/prometheus.yml
+      - source: prometheus_alerts
+        target: /etc/prometheus/alert_rules.yml
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 1
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3001:3000"
+    networks:
+      - ticket-net
+    deploy:
+      replicas: 1
+
+networks:
+  ticket-net:
+    driver: overlay
+
+volumes:
+  postgres-data:
+
+configs:
+  prometheus_config:
+    file: ./monitoring/prometheus/prometheus.yml
+  prometheus_alerts:
+    file: ./monitoring/prometheus/alert_rules.yml
